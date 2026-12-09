@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: coding-agent
+    runtime: python
+    plan: free
+    buildCommand: "python -m compileall -q server.py agent.py"
+    startCommand: "python server.py"
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: OPENAI_BASE_URL
+        value: https://api.openai.com/v1/chat/completions
+      - key: RATE_LIMIT_PER_MINUTE
+        value: 20

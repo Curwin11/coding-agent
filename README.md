@@ -8,37 +8,29 @@ A public command-line coding helper powered by an API key kept only on a private
 - An API account and private server-key environment variable
 - No third-party Python packages
 
-## Public deployment
+## Deploy on Render
 
-1. Deploy this repository to a service that provides HTTPS and environment variables (for example, a VM or application platform).
-2. Set `OPENAI_API_KEY` only on the server.
-3. Optionally set:
-   - `OPENAI_MODEL` — provider model (default: `gpt-4o-mini`)
-   - `OPENAI_BASE_URL` — provider base URL (default: `https://api.openai.com/v1/chat/completions`)
-   - `PORT` — listen port (default: `8080`)
-   - `RATE_LIMIT_PER_MINUTE` — requests per client IP (default: `20`)
+1. Open [Render's Blueprint page](https://dashboard.render.com/select-repo) and select this GitHub repository.
+2. Render should detect `render.yaml` and create the `coding-agent` web service.
+3. When prompted, enter `OPENAI_API_KEY` as a secret environment variable.
+4. Keep the API key private. Do not commit it or place it in `render.yaml`.
+5. Wait for the deployment to finish, then open:
+   - `https://<your-service>.onrender.com/health`
 
-Start the proxy:
+Optional server variables:
 
-```bash
-export OPENAI_API_KEY="your-private-server-key"
-python server.py
-```
+- `OPENAI_MODEL` — provider model (default: `gpt-4o-mini`)
+- `OPENAI_BASE_URL` — provider base URL (default: `https://api.openai.com/v1/chat/completions`)
+- `RATE_LIMIT_PER_MINUTE` — requests per client IP (default: `20`)
 
-The public endpoints are:
-
-- `POST /v1/chat/completions`
-- `POST /` for convenience
-- `GET /health`
-
-Keep the provider key only on the server. Never set `OPENAI_API_KEY` on a public website or embed it in `agent.py`.
+Render supplies `PORT` automatically; do not set it manually.
 
 ## Use the CLI
 
 The public CLI sends prompts to the deployed proxy without an API key:
 
 ```bash
-export OPENAI_BASE_URL="https://your-agent.example.com"
+export OPENAI_BASE_URL="https://<your-service>.onrender.com"
 python agent.py "Explain this error and suggest a fix"
 ```
 
