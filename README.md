@@ -1,53 +1,71 @@
 # coding-agent
 
-A small, safe-by-default command-line coding helper. It can explain code, suggest fixes, and help debug using an OpenAI-compatible Chat Completions API. It only sends files you explicitly select, and it does not edit files or run shell commands.
+A public command-line coding helper powered by an API key kept only on a private server. The server proxy forwards requests to an OpenAI-compatible provider while the CLI requires no API key.
 
 ## Requirements
 
 - Python 3.10 or newer
-- An API key for an OpenAI-compatible endpoint
+- An API account and private server-key environment variable
+- No third-party Python packages
 
-No third-party Python packages are required.
+## Public deployment
 
-## Setup
+1. Deploy this repository to a service that provides HTTPS and environment variables (for example, a VM or application platform).
+2. Set `OPENAI_API_KEY` only on the server.
+3. Optionally set:
+   - `OPENAI_MODEL` — provider model (default: `gpt-4o-mini`)
+   - `OPENAI_BASE_URL` — provider base URL (default: `https://api.openai.com/v1/chat/completions`)
+   - `PORT` — listen port (default: `8080`)
+   - `RATE_LIMIT_PER_MINUTE` — requests per client IP (default: `20`)
 
-Set your API key in the environment (do not put it in source code):
+Start the proxy:
 
 ```bash
-# macOS/Linux
-export OPENAI_API_KEY="your-api-key"
-
-# PowerShell
-$env:OPENAI_API_KEY = "your-api-key"
+export OPENAI_API_KEY="your-private-server-key"
+python server.py
 ```
 
-Optional configuration:
+The public endpoints are:
 
-- `OPENAI_MODEL` — model name (defaults to `gpt-4o-mini`)
-- `OPENAI_BASE_URL` — API base URL (defaults to `https://api.openai.com/v1/chat/completions`). For compatible services, set the base URL; `/chat/completions` is appended when needed.
+- `POST /v1/chat/completions`
+- `POST /` for convenience
+- `GET /health`
 
-## Run
+Keep the provider key only on the server. Never set `OPENAI_API_KEY` on a public website or embed it in `agent.py`.
 
-Ask a question directly:
+## Use the CLI
+
+The public CLI sends prompts to the deployed proxy without an API key:
 
 ```bash
+export OPENAI_BASE_URL="https://your-agent.example.com"
 python agent.py "Explain this error and suggest a fix"
 ```
 
-Include only the files you want to share with the model:
+Include only the files you explicitly choose:
 
 ```bash
 python agent.py --file src/app.py --file tests/test_app.py "Why is this test failing?"
 ```
 
-Or pipe a longer prompt into the agent:
+Pipe a prompt:
 
 ```bash
 cat question.txt | python agent.py --file src/app.py
 ```
 
-The agent returns suggestions in the terminal. Review them before applying; it does not modify your project or execute generated commands. Be mindful that selected file contents and your prompt are sent to the configured API provider.
+To call a provider directly as a private user instead, set both variables:
 
-## Current scope
+```bash
+export OPENAI_API_KEY="your-private-key"
+export OPENAI_BASE_URL="https://api.openai.com/v1/chat/completions"
+python agent.py "Review this code"
+```
 
-This is a minimal first version: one question per run, optionally accompanied by explicitly selected text files. It does not yet have a web interface, persistent conversation history, or automatic repository scanning.
+## Safety and deployment limits
+
+- Selected file contents and prompts are sent to the deployed proxy and then to the configured provider.
+- The proxy strips caller-supplied system messages and fixes the model used by server configuration.
+- In-memory rate limiting resets when the server restarts and is not shared across multiple instances.
+- For serious public use, deploy behind an HTTPS reverse proxy, enable distributed rate limiting, set provider spend limits, add bot protection, and monitor usage/logs.
+- This CLI does not edit files or execute commands.
