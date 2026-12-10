@@ -73,7 +73,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         """Validate a request and forward it to the configured provider."""
-        if self.path not in ("/", "/v1/chat/completions"):
+        if self.path not in ("/", "/chat/completions", "/v1/chat/completions"):
             self.send_json(404, {"error": "Not found"})
             return
         if not PROVIDER_KEY:
